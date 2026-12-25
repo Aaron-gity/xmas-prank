@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎁 圣诞老人给你留了个东西</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@700;900&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  html{background:#050a12;overflow:hidden}
+  body{
+    background:radial-gradient(1100px 680px at 50% -12%, #1b3852 0%, #0c1c2e 46%, #050a12 100%);
+    color:#eef4ff;
+    font-family:"Noto Sans SC",-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .stars{
+    position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.75;
+    background-image:
+      radial-gradient(1.6px 1.6px at 12% 18%, #ffffffcc, transparent 60%),
+      radial-gradient(1.4px 1.4px at 28% 9%,  #ffffffaa, transparent 60%),
+      radial-gradient(1.8px 1.8px at 44% 26%, #ffffff99, transparent 60%),
+      radial-gradient(1.4px 1.4px at 63% 12%, #ffffffbb, transparent 60%),
+      radial-gradient(1.6px 1.6px at 78% 22%, #ffffffaa, transparent 60%),
+      radial-gradient(1.4px 1.4px at 89% 8%,  #ffffff99, transparent 60%),
+      radial-gradient(1.5px 1.5px at 71% 38%, #ffffff88, transparent 60%),
+      radial-gradient(1.4px 1.4px at 20% 41%, #ffffff88, transparent 60%),
+      radial-gradient(1.6px 1.6px at 52% 6%,  #ffffffaa, transparent 60%);
+  }
+  #snow{position:fixed;inset:0;z-index:1;pointer-events:none}
+  .ground{position:fixed;left:0;right:0;bottom:0;height:24vh;z-index:1;pointer-events:none;
+    background:linear-gradient(#ffffff00,#cfe0ff14 34%,#cfe0ff2e)}
+
+  .stage{position:relative;z-index:2;height:100%;height:100dvh;overflow:hidden}
+  .view{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:28px 22px;text-align:center;
+    opacity:0;pointer-events:none;transform:translateY(14px) scale(.99);
+    transition:opacity .5s ease, transform .5s cubic-bezier(.2,.9,.3,1);
+  }
+  .view.active{opacity:1;pointer-events:auto;transform:none}
+
+  .kicker{
+    font-size:12px;letter-spacing:.36em;text-transform:uppercase;
+    color:#8fb4dd;margin:0 0 14px;padding-left:.36em;
+  }
+  .title{
+    font-family:"Noto Serif SC","Songti SC",serif;font-weight:900;
+    font-size:clamp(30px,7.4vw,58px);line-height:1.12;letter-spacing:.05em;
+    margin:0 0 14px;color:#fff;text-shadow:0 0 32px #9dc8ff55, 0 0 90px #6aa5ff2b;
+  }
+  .sub{font-size:clamp(14px,2.6vw,16px);color:#b8cde6;line-height:1.75;margin:0 0 6px;max-width:30em}
+  .tiny{font-size:12px;color:#7f9ab8;line-height:1.6;margin:18px 0 0;letter-spacing:.02em}
+
+  /* ===== 礼物盒 ===== */
+  .gift-wrap{
+    margin:18px 0 6px;width:230px;max-width:66vw;cursor:pointer;border:0;background:none;padding:0;
+    display:flex;flex-direction:column;align-items:center;gap:12px;
+    filter:drop-shadow(0 22px 34px #00000066) drop-shadow(0 0 42px #f5c76b2e);
+    transition:transform .3s cubic-bezier(.2,1.2,.4,1);
+    animation:breathe 3.4s ease-in-out infinite;
+  }
+  .gift-wrap:hover{transform:translateY(-6px) scale(1.045)}
+  .gift-wrap:active{transform:translateY(-2px) scale(.99)}
+  .gift-svg{width:100%;height:auto;display:block}
+  @keyframes breathe{0%,100%{filter:drop-shadow(0 22px 34px #00000066) drop-shadow(0 0 32px #f5c76b1f)}
+    50%{filter:drop-shadow(0 22px 34px #00000066) drop-shadow(0 0 60px #f5c76b45)}}
+  .gift-hint{
+    font-size:13px;letter-spacing:.2em;color:#ffe3a6;padding:8px 20px;border-radius:999px;
+    background:#ffffff0f;box-shadow:0 0 0 1px #ffe3a63d inset;
+  }
+
+  /* ===== 进度条 ===== */
+  .bar{
+    width:min(430px,84vw);height:15px;border-radius:99px;overflow:hidden;margin:26px 0 12px;
+    background:#ffffff14;box-shadow:0 0 0 1px #ffffff26 inset;
+  }
+  .bar > i{
+    display:block;height:100%;width:0%;border-radius:99px;
+    background:linear-gradient(90deg,#6fe3bd,#f5c76b);
+    box-shadow:0 0 18px #f5c76b7a;
+    transition:width .34s ease;
+  }
+  .pct{font-family:"Noto Serif SC",serif;font-weight:700;font-size:22px;letter-spacing:.06em;color:#ffe3a6}
+  .tip{font-size:13px;color:#93aecb;margin:10px 0 0;min-height:1.4em;letter-spacing:.02em}
+
+  /* ===== 弹窗 ===== */
+  #popLayer{position:fixed;inset:0;z-index:20;pointer-events:none}
+  .popup{
+    position:absolute;pointer-events:auto;width:300px;max-width:min(320px,80vw);overflow:hidden;
+    border-radius:12px;background:linear-gradient(#fbfdff,#e6edf6);color:#132339;
+    box-shadow:0 20px 44px #000000aa, 0 0 0 1px #ffffff55 inset;
+    transform:rotate(var(--rot));animation:popIn .3s cubic-bezier(.2,1.55,.4,1) both;
+    font-size:14px;
+  }
+  @keyframes popIn{from{transform:scale(.72) rotate(var(--rot));opacity:0}
+    to{transform:scale(1) rotate(var(--rot));opacity:1}}
+  .popup.closing{animation:popOut .2s ease forwards}
+  @keyframes popOut{to{transform:scale(.62) rotate(var(--rot));opacity:0}}
+  .pop-bar{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:7px 8px 7px 12px;background:#c8302f;color:#fff;font-size:12px;letter-spacing:.03em;
+  }
+  .pop-x{
+    width:23px;height:23px;flex:0 0 auto;border:0;border-radius:6px;cursor:pointer;
+    background:#ffffff2b;color:#fff;font-size:12px;line-height:1;display:grid;place-items:center;
+  }
+  .pop-x:hover{background:#ffffff4a}
+  .pop-body{padding:15px 15px 17px;line-height:1.6}
+
+  #popHud{
+    position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:22;display:none;
+    font-size:13px;color:#dce9ff;letter-spacing:.03em;padding:9px 18px;border-radius:99px;
+    background:#08121fb8;box-shadow:0 0 0 1px #ffffff26 inset;backdrop-filter:blur(8px);
+    white-space:nowrap;
+  }
+
+  /* ===== 逃跑按钮 ===== */
+  #runawayArea{position:relative;width:100%;height:100%;display:block;padding:0}
+  #runawayArea .head{
+    position:absolute;left:0;right:0;top:14%;padding:0 22px;pointer-events:none;
+  }
+  #giftBtn{
+    position:absolute;left:0;top:0;transition:left .22s cubic-bezier(.3,1.4,.5,1), top .22s cubic-bezier(.3,1.4,.5,1), transform .2s;
+    z-index:5;
+  }
+  #giftBtn.tired{transition:none;background:linear-gradient(#d7dde6,#aab4c2);color:#4a5568;box-shadow:0 8px 20px #0006}
+
+  .btn{
+    appearance:none;border:0;cursor:pointer;font:inherit;font-weight:700;letter-spacing:.05em;
+    padding:15px 30px;border-radius:999px;color:#2a1c05;
+    background:linear-gradient(#f9d78e,#e0a63b);
+    box-shadow:0 12px 28px #e0a63b4d, 0 0 0 1px #fff8 inset;
+    transition:transform .16s, box-shadow .2s;
+  }
+  .btn:hover{transform:translateY(-2px)}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn.ghost{background:#ffffff12;color:#d9e6ff;box-shadow:0 0 0 1px #ffffff2e inset}
+  .btn.ghost:hover{background:#ffffff1f}
+
+  /* ===== 假系统对话框 ===== */
+  #crash{
+    position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;
+    background:#040910b8;backdrop-filter:blur(3px) saturate(.7);padding:20px;
+  }
+  #crash.on{display:flex}
+  .dlg{
+    width:min(430px,90vw);border-radius:10px;overflow:hidden;background:#f2f5fa;color:#152130;
+    box-shadow:0 34px 90px #000000cc, 0 0 0 1px #ffffff44 inset;font-size:13.5px;
+    animation:popIn .26s ease both;--rot:0deg;
+  }
+  .dlg-title{
+    display:flex;align-items:center;gap:8px;padding:9px 14px;background:#dde4ee;color:#25384f;
+    font-weight:700;font-size:12.5px;letter-spacing:.02em;
+  }
+  .dlg-title::before{content:"";width:9px;height:9px;border-radius:50%;background:#c8302f;box-shadow:0 0 0 3px #c8302f2e}
+  .dlg-body{display:flex;gap:14px;padding:20px 18px 14px}
+  .spin{
+    flex:0 0 auto;width:34px;height:34px;border-radius:50%;
+    border:3px solid #c3cddb;border-top-color:#c8302f;animation:spin 1s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #crashText{line-height:1.65;margin:0;color:#33475f}
+  #crashText b{color:#152130;font-size:14px;display:block;margin-bottom:5px}
+  .dlg-actions{display:flex;justify-content:flex-end;gap:9px;padding:8px 16px 16px}
+  .dlg-actions button{
+    font:inherit;font-size:12.5px;padding:9px 18px;border-radius:7px;cursor:pointer;
+    border:1px solid #b9c5d5;background:#fff;color:#1e3148;transition:background .15s;
+  }
+  .dlg-actions button:hover{background:#eaf0f8}
+  .dlg-actions .primary{background:#1f6feb;border-color:#1f6feb;color:#fff}
+  .dlg-actions .primary:hover{background:#1a5fcc}
+  .dlg-actions button:disabled{opacity:.5;cursor:not-allowed}
+
+  /* ===== 结局 ===== */
+  .reveal-title{
+    font-family:"Noto Serif SC",serif;font-weight:900;
+    font-size:clamp(34px,9vw,72px);letter-spacing:.08em;margin:0 0 6px;color:#fff;
+    text-shadow:0 0 30px #ffd68a88, 0 0 100px #ffb84544;
+    animation:glowIn 1s ease both;
+  }
+  @keyframes glowIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+  .reveal-line{
+    font-family:"Noto Serif SC",serif;font-size:clamp(15px,3.2vw,20px);line-height:2;
+    color:#ffeccd;margin:14px 0 0;max-width:24em;
+  }
+  .reveal-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:30px}
+
+  .confetti{
+    position:fixed;top:-24px;width:9px;height:14px;z-index:30;pointer-events:none;
+    border-radius:2px;animation:fall linear forwards;
+  }
+  @keyframes fall{to{transform:translateY(112vh) rotate(760deg)}}
+
+  #skipBtn{
+    position:fixed;right:16px;bottom:16px;z-index:25;
+    font:inherit;font-size:12px;letter-spacing:.03em;cursor:pointer;
+    padding:9px 16px;border-radius:99px;border:0;color:#9db6d2;
+    background:#08121f9e;box-shadow:0 0 0 1px #ffffff1f inset;
+    transition:color .2s, background .2s;
+  }
+  #skipBtn:hover{color:#e3edff;background:#08121fd6}
+
+  @media (max-width:480px){
+    .gift-wrap{width:190px}
+    .dlg-body{padding:16px 14px 10px}
+    #runawayArea .head{top:10%}
+  }
+</style>
+</head>
+<body>
+
+<div class="stars"></div>
+<canvas id="snow"></canvas>
+<div class="ground"></div>
+
+<main class="stage">
+
+  <!-- ===== 视图：开场 ===== -->
+  <section class="view active" data-view="intro">
+    <p class="kicker">A Little Something</p>
+    <h1 class="title">圣诞老人给你留了个东西</h1>
+    <p class="sub">就放在下面这个盒子里。<br>真的，他亲口说的。</p>
+
+    <button class="gift-wrap" id="giftWrap" aria-label="拆开礼物">
+      <svg class="gift-svg" viewBox="0 0 220 208" aria-hidden="true">
+        <ellipse cx="110" cy="188" rx="82" ry="11" fill="#000" opacity=".35"/>
+        <rect x="24" y="70" width="172" height="30" rx="8" fill="#e0473f"/>
+        <rect x="35" y="92" width="150" height="90" rx="10" fill="#c8302f"/>
+        <rect x="99" y="70" width="22" height="112" fill="#f5c76b"/>
+        <rect x="24" y="81" width="172" height="11" fill="#f5c76b"/>
+        <path d="M110 72 C 66 44 44 22 78 15 C 110 9 111 48 110 72 Z" fill="#f5c76b"/>
+        <path d="M110 72 C 154 44 176 22 142 15 C 110 9 109 48 110 72 Z" fill="#f5c76b"/>
+        <circle cx="110" cy="67" r="10" fill="#ffd98a"/>
+        <ellipse cx="66" cy="125" rx="9" ry="26" fill="#fff" opacity=".13"/>
+        <circle cx="150" cy="150" r="4" fill="#fff" opacity=".2"/>
+      </svg>
+      <span class="gift-hint">点 一 下 拆 开</span>
+    </button>
+
+    <p class="tiny">整蛊时长约 40 秒 · 随时可按 ESC 直接看结局</p>
+  </section>
+
+  <!-- ===== 视图：拆礼物中 ===== -->
+  <section class="view" data-view="unbox">
+    <p class="kicker">Unpacking</p>
+    <h2 class="title" style="font-size:clamp(24px,5.4vw,40px)">正在拆开礼物…</h2>
+    <div class="bar"><i id="progressFill"></i></div>
+    <div class="pct" id="progressText">0%</div>
+    <p class="tip" id="progressTip">正在联系北极总仓…</p>
+  </section>
+
+  <!-- ===== 视图：逃跑的按钮 ===== -->
+  <section class="view" data-view="runaway">
+    <div id="runawayArea">
+      <div class="head">
+        <p class="kicker">Almost There</p>
+        <h2 class="title" style="font-size:clamp(24px,5.6vw,42px)">好了好了，不闹了</h2>
+        <p class="sub">真正的礼物就在这个按钮里面，点一下就行。</p>
+        <p class="tip" id="taunt"></p>
+      </div>
+      <button class="btn" id="giftBtn">领取礼物 🎁</button>
+    </div>
+  </section>
+
+  <!-- ===== 视图：结局 ===== -->
+  <section class="view" data-view="reveal">
+    <p class="kicker">I Mean It This Time</p>
+    <h2 class="reveal-title">圣诞快乐</h2>
+    <p class="reveal-line">礼物不是盒子里的东西。<br>是有人愿意花一整晚，给你写这么一个页面。</p>
+    <p class="sub" style="margin-top:22px;color:#a9c1dc">把链接发给朋友，他们也会经历一模一样的事 😇</p>
+    <div class="reveal-actions">
+      <button class="btn ghost" id="againBtn">再整我一次</button>
+      <button class="btn" id="copyBtn">复制整蛊邀请</button>
+    </div>
+  </section>
+
+</main>
+
+<div id="popLayer"></div>
+<div id="popHud"></div>
+
+<div id="crash">
+  <div class="dlg">
+    <div class="dlg-title">Christmas.exe</div>
+    <div class="dlg-body">
+      <div class="spin"></div>
+      <p id="crashText"><b>Christmas.exe 未响应</b>该程序正在等待你的耐心。你可以让它继续等待，或者结束这个程序。</p>
+    </div>
+    <div class="dlg-actions">
+      <button id="waitBtn">等待</button>
+      <button class="primary" id="endBtn">结束程序</button>
+    </div>
+  </div>
+</div>
+
+<button id="skipBtn">我认输，直接看结局 →</button>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 基础 ---------- */
+  const $ = (id)=>document.getElementById(id);
+  const views = Array.prototype.slice.call(document.querySelectorAll('.view'));
+  function go(name){
+    views.forEach(function(v){ v.classList.toggle('active', v.dataset.view === name); });
+  }
+
+  /* ---------- 音频 ---------- */
+  let actx = null;
+  function A(){
+    if(!actx){
+      try{ actx = new (window.AudioContext || window.webkitAudioContext)(); }
+      catch(e){ return null; }
+    }
+    if(actx.state === 'suspended'){ actx.resume(); }
+    return actx;
+  }
+  function beep(freq, dur, type, vol, delay){
+    const a = A(); if(!a) return;
+    freq = freq || 440; dur = dur || .1; type = type || 'sine';
+    vol = (vol === undefined) ? .05 : vol; delay = delay || 0;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.value = freq;
+    o.connect(g); g.connect(a.destination);
+    const t = a.currentTime + delay;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + .012);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.start(t); o.stop(t + dur + .04);
+  }
+  function buzz(){
+    for(let i=0;i<3;i++){ beep(118 + i*46, .13, 'sawtooth', .055, i*.13); }
+    beep(70, .4, 'square', .04, .1);
+  }
+  function playJingle(){
+    const N = {C5:523.25, D5:587.33, E5:659.25, F5:698.46, G5:783.99};
+    const seq = [
+      ['E5',1],['E5',1],['E5',2],
+      ['E5',1],['E5',1],['E5',2],
+      ['E5',1],['G5',1],['C5',1.5],['D5',.5],['E5',3],
+      ['F5',1],['F5',1],['F5',1.5],['F5',.5],
+      ['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5],
+      ['D5',1],['D5',1],['E5',1],['D5',2],['G5',2]
+    ];
+    const beat = .27;
+    let t = 0;
+    seq.forEach(function(item){
+      beep(N[item[0]], item[1]*beat*.9, 'triangle', .05, t);
+      if(item[1] >= 2){ beep(N[item[0]]/2, item[1]*beat*.8, 'sine', .03, t); }
+      t += item[1]*beat;
+    });
+  }
+
+  /* ---------- 雪 ---------- */
+  const cv = $('snow');
+  const ctx2d = cv.getContext('2d');
+  let flakes = [];
+  function initSnow(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth, h = window.innerHeight;
+    cv.width = w*dpr; cv.height = h*dpr;
+    cv.style.width = w+'px'; cv.style.height = h+'px';
+    ctx2d.setTransform(dpr,0,0,dpr,0,0);
+    flakes = [];
+    const n = Math.min(180, Math.round(w*h/13000));
+    for(let i=0;i<n;i++){
+      flakes.push({
+        x: Math.random()*w, y: Math.random()*h,
+        r: Math.random()*2.1 + .7,
+        s: Math.random()*.75 + .28,
+        d: Math.random()*Math.PI*2,
+        w: Math.random()*.022 + .008,
+        o: Math.random()*.55 + .35
+      });
+    }
+  }
+  function snowLoop(){
+    const w = window.innerWidth, h = window.innerHeight;
+    ctx2d.clearRect(0,0,w,h);
+    for(let i=0;i<flakes.length;i++){
+      const f = flakes[i];
+      f.d += f.w; f.y += f.s; f.x += Math.cos(f.d)*.45;
+      if(f.y > h+6){ f.y = -6; f.x = Math.random()*w; }
+      if(f.x > w+6) f.x = -6;
+      if(f.x < -6) f.x = w+6;
+      ctx2d.beginPath();
+      ctx2d.fillStyle = 'rgba(255,255,255,'+f.o+')';
+      ctx2d.arc(f.x, f.y, f.r, 0, 6.284);
+      ctx2d.fill();
+    }
+    requestAnimationFrame(snowLoop);
+  }
+  initSnow(); snowLoop();
+
+  let resizeTimer = null;
+  window.addEventListener('resize', function(){
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function(){
+      initSnow();
+      if($('runawayArea') && $('giftBtn')) placeCenter();
+    }, 160);
+  });
+
+  /* ---------- 阶段一：拆礼物 ---------- */
+  let unboxed = false;
+  let epoch = 0;
+  const giftWrap = $('giftWrap');
+  const progressFill = $('progressFill');
+  const progressText = $('progressText');
+  const progressTip = $('progressTip');
+  const TIPS = [
+    '正在联系北极总仓…',
+    '正在解压 2.4GB 的快乐…',
+    '正在核对你的好人名单…',
+    '正在给雪橇装防滑链…',
+    '正在把礼物塞进袜子…',
+    '99%……真的马上就好'
+  ];
+
+  function startUnbox(){
+    if(unboxed) return;
+    unboxed = true;
+    A();
+    const my = ++epoch;
+    beep(520,.08,'triangle',.05);
+    beep(780,.1,'triangle',.05,.09);
+    go('unbox');
+    runProgress(my);
+  }
+  giftWrap.addEventListener('click', startUnbox);
+  giftWrap.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); startUnbox(); }
+  });
+
+  function runProgress(my){
+    const seq = [9,24,33,48,59,67,78,85,90,93];
+    let i = 0;
+    progressTip.textContent = TIPS[0];
+    function step(){
+      if(my !== epoch) return;
+      if(i < seq.length){
+        progressFill.style.width = seq[i] + '%';
+        progressText.textContent = seq[i] + '%';
+        if(i % 2 === 0){
+          progressTip.textContent = TIPS[Math.min(TIPS.length-1, Math.floor(i/2))];
+          beep(300 + i*22, .05, 'sine', .025);
+        }
+        i++;
+        setTimeout(step, i < 6 ? 250 : 480);
+      } else {
+        stall(my);
+      }
+    }
+    setTimeout(step, 320);
+  }
+
+  function stall(my){
+    const wob = [96, 99, 71, 99, 99];
+    let n = 0;
+    progressTip.textContent = '99%……再等等';
+    function t(){
+      if(my !== epoch) return;
+      if(n < wob.length){
+        progressFill.style.width = wob[n] + '%';
+        progressText.textContent = wob[n] + '%';
+        progressTip.textContent = n === 3 ? '礼物正在考虑要不要给你' : '99%……再等等';
+        beep(n === 3 ? 170 : 400, .07, 'square', .03);
+        n++;
+        setTimeout(t, 700);
+      } else {
+        progressText.textContent = '99%';
+        progressTip.textContent = '进度条罢工了，请稍候';
+        setTimeout(function(){ if(my === epoch) explodePopups(my); }, 900);
+      }
+    }
+    t();
+  }
+
+  /* ---------- 阶段二：弹窗 ---------- */
+  const popLayer = $('popLayer');
+  const popHud = $('popHud');
+  const POP_TEXTS = [
+    '🎁 圣诞老人：你今年表现不错，礼物已发货。',
+    '🦌 一只驯鹿想加你好友，验证消息：「胡萝卜管够吗」',
+    '📦 物流提醒：你的礼物堵在芬兰的雪里，预计明天到。',
+    '🍪 姜饼人：别关我，我还热着。',
+    '🎄 圣诞树的留言：别看我，看盒子。',
+    '❄️ 系统提示：你的手速刚刚被评为「还行」。',
+    '🕯️ 这个弹窗没有任何作用，但很有圣诞气氛。',
+    '🔔 铃儿响叮当，你的耐心也在响。',
+    '🧦 袜子已挂好，礼物正在排队。',
+    '☃️ 雪人请你帮他找个能说话的嘴。'
+  ];
+  const POP_TARGET = 12;   // 一共就 12 个，关掉一个补一个，关满放行
+  let closedCount = 0;
+  let spawnedCount = 0;
+  let popIndex = 0;
+
+  function updateHud(){
+    const alive = popLayer.querySelectorAll('.popup:not(.closing)').length;
+    popHud.textContent = '还剩 ' + alive + ' 个窗口 —— 已关掉 ' + Math.min(closedCount, POP_TARGET) +
+      ' / ' + POP_TARGET + '（关完就放你走）';
+  }
+
+  function spawnPopup(){
+    if(spawnedCount >= POP_TARGET) return;
+    spawnedCount++;
+    const el = document.createElement('div');
+    el.className = 'popup';
+    const w = Math.min(320, window.innerWidth - 40);
+    el.style.width = w + 'px';
+    const maxX = Math.max(12, window.innerWidth - w - 16);
+    const maxY = Math.max(12, window.innerHeight - 180);
+    el.style.left = (12 + Math.random()*maxX) + 'px';
+    el.style.top = (14 + Math.random()*maxY) + 'px';
+    el.style.setProperty('--rot', (Math.random()*7 - 3.5).toFixed(1) + 'deg');
+
+    const text = POP_TEXTS[popIndex % POP_TEXTS.length];
+    popIndex++;
+
+    const bar = document.createElement('div');
+    bar.className = 'pop-bar';
+    const ttl = document.createElement('span');
+    ttl.textContent = 'christmas_gift.exe';
+    const x = document.createElement('button');
+    x.className = 'pop-x';
+    x.type = 'button';
+    x.setAttribute('aria-label', '关闭');
+    x.textContent = '✕';
+    bar.appendChild(ttl); bar.appendChild(x);
+
+    const body = document.createElement('div');
+    body.className = 'pop-body';
+    body.textContent = text;
+
+    el.appendChild(bar); el.appendChild(body);
+    x.addEventListener('click', function(){ closePopup(el); });
+    popLayer.appendChild(el);
+    beep(880, .05, 'square', .03);
+    updateHud();
+  }
+
+  function closePopup(el){
+    if(el.classList.contains('closing')) return;
+    el.classList.add('closing');
+    setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 220);
+    closedCount++;
+    beep(620, .05, 'triangle', .035);
+    if(spawnedCount < POP_TARGET){
+      setTimeout(spawnPopup, 90);
+    }
+    updateHud();
+    setTimeout(checkPops, 280);
+  }
+
+  function checkPops(){
+    const alive = popLayer.querySelectorAll('.popup:not(.closing)').length;
+    if(spawnedCount >= POP_TARGET && closedCount >= POP_TARGET && alive === 0){ finishPopups(); }
+    else { updateHud(); }
+  }
+
+  function explodePopups(my){
+    buzz();
+    closedCount = 0;
+    spawnedCount = 0;
+    popIndex = 0;
+    popHud.style.display = 'block';
+    updateHud();
+    for(let i=0;i<5;i++){
+      setTimeout(function(){ if(my === epoch) spawnPopup(); }, i*110);
+    }
+  }
+
+  let finishPopupsDone = false;
+  function finishPopups(){
+    if(finishPopupsDone) return;
+    finishPopupsDone = true;
+    popHud.style.display = 'none';
+    beep(660,.09,'triangle',.05);
+    beep(880,.12,'triangle',.05,.1);
+    setTimeout(function(){ initRunaway(); }, 260);
+  }
+
+  /* ---------- 阶段三：逃跑按钮 ---------- */
+  const giftBtn = $('giftBtn');
+  const tauntEl = $('taunt');
+  const TAUNTS = [
+    '哎，跑偏了。',
+    '礼物表示压力很大。',
+    '你手速有点快，它有点害羞。',
+    '第 4 次了，最后一次机会。',
+    '好吧，它真的累了。'
+  ];
+  let dodge = 0;
+  let gaveUp = false;
+
+  function initRunaway(){
+    finishPopupsDone = false;
+    go('runaway');
+    dodge = 0;
+    gaveUp = false;
+    tauntEl.textContent = '';
+    giftBtn.classList.remove('tired');
+    giftBtn.textContent = '领取礼物 🎁';
+    requestAnimationFrame(function(){
+      requestAnimationFrame(placeCenter);
+    });
+  }
+
+  function placeCenter(){
+    const area = $('runawayArea');
+    if(!area) return;
+    const r = area.getBoundingClientRect();
+    const bw = giftBtn.offsetWidth, bh = giftBtn.offsetHeight;
+    if(!r.width || !bw) return;
+    giftBtn.style.left = Math.max(14, (r.width - bw)/2) + 'px';
+    giftBtn.style.top = Math.max(14, Math.min(r.height - bh - 20, r.height*0.55)) + 'px';
+  }
+
+  function moveBtn(){
+    const area = $('runawayArea');
+    if(!area) return;
+    const r = area.getBoundingClientRect();
+    const bw = giftBtn.offsetWidth, bh = giftBtn.offsetHeight;
+    const padX = 10, padTop = 8;
+    const maxX = Math.max(padX, r.width - bw - padX);
+    const maxY = Math.max(padTop, r.height - bh - 20);
+    let nx = 0, ny = 0, tries = 0;
+    const curX = parseFloat(giftBtn.style.left) || 0;
+    const curY = parseFloat(giftBtn.style.top) || 0;
+    do{
+      nx = padX + Math.random()*Math.max(1, maxX - padX);
+      ny = padTop + Math.random()*Math.max(1, maxY - padTop);
+      tries++;
+    } while(tries < 24 && Math.hypot(nx - curX, ny - curY) < Math.min(220, r.width*0.45));
+    giftBtn.style.left = nx + 'px';
+    giftBtn.style.top = ny + 'px';
+  }
+
+  function giveUpRunaway(){
+    if(gaveUp) return;
+    gaveUp = true;
+    giftBtn.classList.add('tired');
+    giftBtn.textContent = '……好了，我不跑了';
+    tauntEl.textContent = '（按钮已放弃抵抗，系统正在检查问题）';
+    beep(300,.1,'sine',.04);
+    setTimeout(triggerCrash, 950);
+  }
+
+  giftBtn.addEventListener('pointerenter', function(){
+    if(gaveUp) return;
+    dodge++;
+    if(dodge >= 5){ giveUpRunaway(); return; }
+    moveBtn();
+    tauntEl.textContent = TAUNTS[Math.min(dodge-1, TAUNTS.length-1)];
+    beep(560 + dodge*45, .05, 'sine', .03);
+  });
+  giftBtn.addEventListener('click', function(){
+    if(gaveUp) return;
+    giveUpRunaway();
+  });
+
+  /* ---------- 阶段四：假未响应 ---------- */
+  const crashEl = $('crash');
+  const crashText = $('crashText');
+  const waitBtn = $('waitBtn');
+  const endBtn = $('endBtn');
+  const CRASH_DEFAULT = '<b>Christmas.exe 未响应</b>该程序正在等待你的耐心。你可以让它继续等待，或者结束这个程序。';
+  let crashed = false;
+  let waitCount = 0;
+
+  function triggerCrash(){
+    if(crashed) return;
+    crashed = true;
+    crashEl.classList.add('on');
+    buzz();
+  }
+
+  waitBtn.addEventListener('click', function(){
+    waitCount++;
+    if(waitCount === 1){
+      crashText.innerHTML = '<b>仍在等待……</b>已等待 0.4 秒。说实话，你可以点旁边那个按钮。';
+      beep(340,.1,'sawtooth',.04);
+    } else if(waitCount >= 2){
+      crashText.innerHTML = '<b>系统建议：放弃等待。</b>客户支持中心在北极，冬天不上班。';
+      waitBtn.disabled = true;
+      waitBtn.textContent = '等待（已放弃）';
+      beep(240,.16,'sawtooth',.045);
+    }
+  });
+
+  endBtn.addEventListener('click', function(){
+    crashEl.classList.remove('on');
+    const black = document.createElement('div');
+    black.style.cssText = 'position:fixed;inset:0;background:#000;z-index:60;transition:opacity .9s ease;opacity:1';
+    document.body.appendChild(black);
+    beep(160,.5,'sine',.035);
+    setTimeout(function(){
+      showReveal();
+      black.style.opacity = '0';
+      setTimeout(function(){ if(black.parentNode) black.parentNode.removeChild(black); }, 950);
+    }, 900);
+  });
+
+  /* ---------- 阶段五：结局 ---------- */
+  function confetti(){
+    const colors = ['#f5c76b','#e0473f','#6fe3bd','#ffffff','#7fb8ff','#ffb0c8'];
+    for(let i=0;i<80;i++){
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = (Math.random()*100) + 'vw';
+      c.style.background = colors[Math.floor(Math.random()*colors.length)];
+      c.style.height = (8 + Math.random()*10) + 'px';
+      c.style.opacity = (0.6 + Math.random()*0.4).toFixed(2);
+      c.style.animationDuration = (2.6 + Math.random()*2.4) + 's';
+      c.style.animationDelay = (Math.random()*1.2) + 's';
+      if(Math.random() > .5) c.style.borderRadius = '50%';
+      document.body.appendChild(c);
+      setTimeout(function(){ if(c.parentNode) c.parentNode.removeChild(c); }, 7000);
+    }
+  }
+
+  function showReveal(){
+    popLayer.innerHTML = '';
+    popHud.style.display = 'none';
+    crashEl.classList.remove('on');
+    go('reveal');
+    confetti();
+    setTimeout(playJingle, 180);
+    skipBtn.style.display = 'none';
+  }
+
+  function jumpToEnd(){
+    epoch++;
+    popLayer.innerHTML = '';
+    popHud.style.display = 'none';
+    crashEl.classList.remove('on');
+    showReveal();
+  }
+
+  /* ---------- 跳过 ---------- */
+  const skipBtn = $('skipBtn');
+  skipBtn.addEventListener('click', jumpToEnd);
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' || e.key === 'Esc'){
+      if(!$('reveal') || !document.querySelector('.view[data-view="reveal"].active')){ jumpToEnd(); }
+    }
+  });
+
+  /* ---------- 再来一次 ---------- */
+  $('againBtn').addEventListener('click', function(){
+    epoch++;
+    unboxed = false;
+    closedCount = 0; popIndex = 0; dodge = 0;
+    spawnedCount = 0;
+    crashed = false; waitCount = 0;
+    finishPopupsDone = false; gaveUp = false;
+    popLayer.innerHTML = '';
+    popHud.style.display = 'none';
+    crashEl.classList.remove('on');
+    progressFill.style.width = '0%';
+    progressText.textContent = '0%';
+    progressTip.textContent = '正在联系北极总仓…';
+    giftBtn.classList.remove('tired');
+    giftBtn.textContent = '领取礼物 🎁';
+    tauntEl.textContent = '';
+    waitBtn.disabled = false;
+    waitBtn.textContent = '等待';
+    crashText.innerHTML = CRASH_DEFAULT;
+    skipBtn.style.display = '';
+    document.querySelectorAll('.confetti').forEach(function(c){ c.remove(); });
+    go('intro');
+    beep(700,.07,'triangle',.04);
+  });
+
+  /* ---------- 复制邀请 ---------- */
+  const copyBtn = $('copyBtn');
+  copyBtn.addEventListener('click', function(){
+    const url = location.href;
+    const text = '圣诞老人给你留了个礼物，点开看看（大概 40 秒，别怪我）🎁\n' + url;
+    function done(){
+      copyBtn.textContent = '已复制 ✓';
+      setTimeout(function(){ copyBtn.textContent = '复制整蛊邀请'; }, 1800);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else { fallback(); }
+    function fallback(){
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;opacity:0;left:-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try{ document.execCommand('copy'); done(); }
+      catch(err){ copyBtn.textContent = '复制失败，手动复制吧'; }
+      document.body.removeChild(ta);
+    }
+    beep(760,.06,'sine',.04);
+  });
+
+})();
+</script>
+</body>
+</html>
